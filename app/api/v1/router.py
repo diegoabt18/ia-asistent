@@ -6,7 +6,6 @@ from app.api.v1 import (
     generate,
     health,
     models,
-    music,
     research,
     search,
     select,
@@ -28,5 +27,4 @@ protected.include_router(research.router)
 protected.include_router(usage.router)
 protected.include_router(generate.router)
 protected.include_router(select.router)
-protected.include_router(music.router)
 api_router.include_router(protected)

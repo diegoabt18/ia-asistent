@@ -81,49 +81,6 @@ class Settings(BaseSettings):
     redis_ssl: bool = False
     redis_key_prefix: str = "local-ai-assistant:"
 
-    # Módulo de música (búsqueda con yt-dlp y reproducción con FFmpeg en los altavoces del servidor).
-    # Desactivado por defecto: con false, todas las rutas /music responden 404.
-    music_enabled: bool = False
-    # Usuarios (X-User-Ref) que pueden controlar la reproducción. Vacío = cualquiera que envíe el
-    # servidor de Lumia, que ya comprueba sus permisos. Defensa adicional, no sustituye al servidor.
-    music_control_user_refs: list[str] = []
-    music_ffmpeg_path: str = "ffmpeg"
-    # yt-dlp descarga el audio y se lo pasa a FFmpeg por una tubería. YouTube rechaza (403) la URL de
-    # audio si la abre FFmpeg directamente: solo el descargador de yt-dlp consigue leerla.
-    music_ytdlp_path: str = "yt-dlp"
-    # pactl (pulseaudio-utils) lista las salidas de audio del servidor de sonido (PulseAudio o PipeWire).
-    music_pactl_path: str = "pactl"
-    # Salida al arrancar: "aux" (jack de auriculares / línea) o "bluetooth" (parlante emparejado en el host).
-    music_output_default: Literal["aux", "bluetooth"] = "aux"
-    # Nombre exacto de la salida (sink) de cada modo, como lo muestra `pactl list short sinks`.
-    # Vacío = automático: Bluetooth es la primera que empieza por "bluez_"; aux, la primera analógica.
-    music_aux_sink: str = ""
-    music_bluetooth_sink: str = ""
-    # Ganancia fija de FFmpeg (porcentaje sobre el de la salida del sistema). Margen para no saturar.
-    music_volume_percent: int = Field(default=80, ge=0, le=150)
-    # Volumen inicial del reproductor (0-100). Se cambia en caliente con pactl, sin cortar el audio.
-    music_volume_default: int = Field(default=70, ge=0, le=100)
-    # Segundos que esperan los comandos (reproducir, siguiente…) a que el audio suene de verdad
-    # antes de responder. Si no llega a sonar en ese tiempo, se responde «cargando», nunca «sonando».
-    music_start_wait_seconds: float = Field(default=15.0, ge=0, le=60)
-    # Reintentos si la descarga se corta a mitad de canción (sigue desde donde iba).
-    music_stream_retries: int = Field(default=2, ge=0, le=5)
-    music_sample_rate: int = 44100
-    music_search_limit: int = 5
-    music_search_timeout_seconds: float = 20.0
-    music_extract_timeout_seconds: float = 30.0
-    # Pistas más largas se descartan (evita directos de horas y mezclas que ocupan la cola).
-    music_max_track_seconds: int = 900
-    music_queue_max_items: int = 50
-    # Reproducción automática: al acabar la cola, añade una canción relacionada (Mix de YouTube).
-    music_autoplay_default: bool = False
-    # Máximo de canciones seguidas que añade la reproducción automática sin una orden del usuario.
-    music_autoplay_max_tracks: int = Field(default=25, ge=1, le=200)
-    # Canciones recientes que no se vuelven a recomendar ni a reproducir automáticamente.
-    music_history_size: int = Field(default=50, ge=5, le=500)
-    # Segundos que se reutilizan las recomendaciones de una misma canción.
-    music_recommendations_cache_seconds: float = Field(default=600.0, ge=0, le=86400)
-
 
 @lru_cache
 def get_settings() -> Settings:

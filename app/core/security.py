@@ -13,12 +13,6 @@ USER_REF_PATTERN = r"^[A-Za-z0-9_-]{1,64}$"
 UserRef = Annotated[str, Header(alias="X-User-Ref", pattern=USER_REF_PATTERN)]
 
 
-def require_music_enabled(settings: Settings = Depends(get_settings)) -> None:
-    # Con el módulo desactivado, las rutas de música no existen a efectos del cliente.
-    if not settings.music_enabled:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not Found")
-
-
 def require_api_key(
     x_api_key: str | None = Header(default=None),
     settings: Settings = Depends(get_settings),
