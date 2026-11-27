@@ -143,14 +143,18 @@ class AssistantService:
         use_web: bool,
         context: str | None = None,
         capabilities: str | None = None,
+        given_history: list[tuple[str, str]] | None = None,
     ) -> tuple[list[dict[str, str]], list[PageDocument]]:
         documents: list[PageDocument] = []
         system_prompt = chat_system_prompt(capabilities)
         user_content = message
 
+        limit = self._settings.web_history_messages if use_web else self._settings.chat_history_messages
         history: list[tuple[str, str]] = []
-        if conversation_id is not None:
-            limit = self._settings.web_history_messages if use_web else self._settings.chat_history_messages
+        if given_history is not None:
+            # El servidor de Lumia es el dueño del historial: se usan sus últimos turnos.
+            history = given_history[-limit:] if limit > 0 else []
+        elif conversation_id is not None:
             rows = await asyncio.to_thread(self._repo.recent_messages, conversation_id, user_ref, limit)
             history = [(m.role, m.content) for m in rows]
 
@@ -182,12 +186,14 @@ class AssistantService:
         think: bool = False,
         capabilities: str | None = None,
         references: list[dict] | None = None,
+        history: list[tuple[str, str]] | None = None,
+        persist: bool = True,
     ) -> ChatResult:
-        if conversation_id is not None:
+        if conversation_id is not None and persist:
             await self.validate_conversation(conversation_id, user_ref)
         conv_id = conversation_id or str(uuid.uuid4())
         messages, documents = await self._prepare(
-            conversation_id, user_ref, message, use_web, context, capabilities
+            conversation_id, user_ref, message, use_web, context, capabilities, history
         )
 
         completion = await self._ollama.chat(
@@ -203,15 +209,16 @@ class AssistantService:
             verification, text, sources = None, raw, []
 
         stored = stored_references(use_web, sources, references)
-        await asyncio.to_thread(
-            self._repo.add_exchange,
-            conv_id,
-            user_ref,
-            message,
-            text,
-            title_from(message),
-            stored,
-        )
+        if persist:
+            await asyncio.to_thread(
+                self._repo.add_exchange,
+                conv_id,
+                user_ref,
+                message,
+                text,
+                title_from(message),
+                stored,
+            )
         await asyncio.to_thread(
             self._repo.record_usage, user_ref, "chat", self.model, completion.usage
         )
@@ -253,6 +260,8 @@ class AssistantService:
         think: bool = False,
         capabilities: str | None = None,
         references: list[dict] | None = None,
+        history: list[tuple[str, str]] | None = None,
+        persist: bool = True,
     ) -> AsyncIterator[tuple[str, dict]]:
         """Emite eventos (evento, datos). Si el cliente se desconecta, no se guarda el turno.
 
@@ -267,7 +276,7 @@ class AssistantService:
         documents: list[PageDocument] = []
         try:
             messages, documents = await self._prepare(
-                conversation_id, user_ref, message, use_web, context, capabilities
+                conversation_id, user_ref, message, use_web, context, capabilities, history
             )
             if use_web:
                 yield "sources", {"sources": [s.model_dump() for s in to_sources(documents, [])]}
@@ -300,15 +309,16 @@ class AssistantService:
         # Las fuentes (o las referencias del servidor) quedan guardadas con la respuesta: el historial
         # conserva sus citas y enlaces sin repetir la búsqueda.
         stored = stored_references(use_web, sources, references)
-        await asyncio.to_thread(
-            self._repo.add_exchange,
-            conv_id,
-            user_ref,
-            message,
-            text,
-            title_from(message),
-            stored,
-        )
+        if persist:
+            await asyncio.to_thread(
+                self._repo.add_exchange,
+                conv_id,
+                user_ref,
+                message,
+                text,
+                title_from(message),
+                stored,
+            )
         usage = usages[-1] if usages else ModelUsage(prompt_tokens=0, completion_tokens=0)
         await asyncio.to_thread(
             self._repo.record_usage, user_ref, "chat", self.model, usage

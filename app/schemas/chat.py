@@ -1,5 +1,5 @@
 import json
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, BaseModel, Field
 
@@ -25,6 +25,16 @@ MessageReferences = Annotated[
 ]
 
 
+HISTORY_MAX_ITEMS = 50
+
+
+class HistoryMessage(BaseModel):
+    """Turno anterior de la conversación tal como lo guarda el servidor de Lumia."""
+
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=8000)
+
+
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
     # Sin conversation_id se crea una conversación nueva.
@@ -43,6 +53,11 @@ class ChatRequest(BaseModel):
     # Referencias de los datos que el servidor leyó para este turno. En búsqueda web se guardan las
     # fuentes en su lugar.
     references: MessageReferences = None
+    # Historial que envía el servidor de Lumia (dueño de las conversaciones), del más antiguo al más
+    # reciente. Si llega, sustituye al historial guardado aquí.
+    history: list[HistoryMessage] | None = Field(default=None, max_length=HISTORY_MAX_ITEMS)
+    # false: no guarda el turno (el servidor de Lumia lo guarda). Por defecto se guarda, como siempre.
+    persist: bool = True
 
 
 class ChatResponse(BaseModel):

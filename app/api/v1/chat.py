@@ -13,6 +13,13 @@ from app.services.verification_service import to_schema
 router = APIRouter(tags=["chat"])
 
 
+def _history(payload: ChatRequest) -> list[tuple[str, str]] | None:
+    """Historial enviado por el servidor de Lumia, o None para usar el guardado aquí."""
+    if payload.history is None:
+        return None
+    return [(m.role, m.content) for m in payload.history]
+
+
 @router.post("/chat", response_model=ChatResponse)
 async def chat(
     payload: ChatRequest,
@@ -30,6 +37,8 @@ async def chat(
         think=payload.think,
         capabilities=payload.capabilities,
         references=payload.references,
+        history=_history(payload),
+        persist=payload.persist,
     )
     return ChatResponse(
         conversation_id=result.conversation_id,
@@ -66,7 +75,7 @@ async def chat_stream(
     assistant: AssistantService = Depends(get_assistant_service),
 ) -> StreamingResponse:
     # La validación de la conversación ocurre antes de empezar el stream, para poder devolver 404.
-    if payload.conversation_id is not None:
+    if payload.conversation_id is not None and payload.persist:
         await assistant.validate_conversation(payload.conversation_id, user_ref)
     events = assistant.stream_reply(
         payload.message,
@@ -79,6 +88,8 @@ async def chat_stream(
         think=payload.think,
         capabilities=payload.capabilities,
         references=payload.references,
+        history=_history(payload),
+        persist=payload.persist,
     )
     return StreamingResponse(
         _to_sse(events),
