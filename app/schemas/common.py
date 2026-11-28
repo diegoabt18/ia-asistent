@@ -18,3 +18,5 @@ class ModelsResponse(BaseModel):
     configured_model: str
     configured_available: bool
     models: list[str]
+    # Perfil de personalidad activo del chat (Fase 5.3).
+    personality: str

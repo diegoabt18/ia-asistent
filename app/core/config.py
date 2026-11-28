@@ -1,8 +1,10 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from app.prompts.personality import DEFAULT_PERSONALITY, PERSONALITY_PROFILES
 
 
 class Settings(BaseSettings):
@@ -19,6 +21,8 @@ class Settings(BaseSettings):
 
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen3.5:2b-q4_K_M"
+    # Perfil de personalidad del chat (Fase 5.3, app/prompts/personality.py). "base" = sin perfil.
+    assistant_personality: str = DEFAULT_PERSONALITY
     ollama_timeout_seconds: float = 120.0
     # Llamadas simultáneas al modelo en este proceso. Con recursos limitados, más peticiones a la vez
     # solo reparten la misma CPU/RAM y acaban todas en timeout: el resto espera su turno.
@@ -80,6 +84,14 @@ class Settings(BaseSettings):
     redis_db: int = 0
     redis_ssl: bool = False
     redis_key_prefix: str = "local-ai-assistant:"
+
+    @field_validator("assistant_personality")
+    @classmethod
+    def _known_personality(cls, value: str) -> str:
+        # Un perfil mal escrito debe impedir el arranque, no caer en silencio al prompt base.
+        if value not in PERSONALITY_PROFILES:
+            raise ValueError(f"perfil desconocido; opciones: {', '.join(PERSONALITY_PROFILES)}")
+        return value
 
 
 @lru_cache

@@ -60,7 +60,7 @@ Swagger: http://127.0.0.1:8000/docs
 |---|---|---|---|
 | GET | `/api/v1/health` | No | Estado de la API |
 | GET | `/api/v1/health/dependencies` | Sí | Estado de Redis, Ollama y SearXNG |
-| GET | `/api/v1/models` | Sí | Modelos de Ollama y disponibilidad del configurado |
+| GET | `/api/v1/models` | Sí | Modelos de Ollama, disponibilidad del configurado y perfil de personalidad activo (`personality`) |
 | POST | `/api/v1/chat` | Sí + usuario | Responde y guarda el turno. Con `use_web: true` busca en la web antes. `context` (datos de pantalla) y `capabilities` (qué puede hacer el sistema, lo envía el servidor de Lumia) van al prompt y no se guardan |
 | POST | `/api/v1/chat/stream` | Sí + usuario | Igual que `/chat`, en streaming SSE |
 | POST | `/api/v1/select` | Sí + usuario | Selector de herramientas de Lumi (etapa 2): con el catálogo y los módulos que envía el servidor, devuelve `{status, intents, need, module}` con salida JSON restringida, temperatura 0 y sin razonamiento. No guarda historial; registra el consumo. Prompt en `app/prompts/selector_prompt.py` (el banco `bench/` usa el mismo) |
@@ -282,6 +282,13 @@ Los motivos aparecen en `claims[].reasons`.
 - Páginas que cargan su contenido con JavaScript no tienen texto extraíble y se omiten.
 - En el streaming los tokens llegan tal cual los genera el modelo. Las citas inválidas se eliminan solo del texto guardado y del evento `done`.
 - La protección contra redirecciones a destinos internos depende de la resolución DNS en el momento de la petición; un atacante con control de su DNS podría intentar un rebinding. Para este uso personal el riesgo es bajo, pero no es una defensa perfecta.
+
+## Personalidad de Lumi (Lumi 2.0, Fase 5.3)
+
+- El prompt del chat es: reglas base (`SYSTEM_PROMPT`, tienen prioridad) → perfil de personalidad → capacidades que envía el servidor.
+- Los perfiles están en `app/prompts/personality.py` y se eligen con `ASSISTANT_PERSONALITY` (`lumi-1` por defecto; `base` = sin perfil, el comportamiento anterior). Un valor desconocido impide arrancar.
+- Un perfil publicado no se edita: se añade una versión nueva (`lumi-2`) y su huella en `tests/test_personality.py`. Volver atrás = cambiar la variable y reiniciar.
+- Solo afecta al chat normal: el modo web, `/generate` (resúmenes, descripciones) y `/select` usan sus propios prompts.
 
 ## Cómo funciona la memoria (Fase 2)
 

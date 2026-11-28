@@ -18,4 +18,5 @@ async def list_models(
         configured_model=settings.ollama_model,
         configured_available=settings.ollama_model in models,
         models=models,
+        personality=settings.assistant_personality,
     )

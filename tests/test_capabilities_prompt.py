@@ -6,6 +6,7 @@ from pydantic import ValidationError
 import app.models  # noqa: F401
 from app.core.config import Settings
 from app.core.database import create_db, init_schema
+from app.prompts.personality import DEFAULT_PERSONALITY
 from app.prompts.system_prompts import CAPABILITIES_PREFIX, SYSTEM_PROMPT, chat_system_prompt
 from app.repositories.conversation_repository import ConversationRepository
 from app.schemas.chat import ChatRequest
@@ -54,7 +55,7 @@ def test_capabilities_reach_the_model_in_both_paths_and_are_not_stored(service) 
 
     asyncio.run(stream())
     for sent in ollama.sent:
-        assert sent[0] == {"role": "system", "content": chat_system_prompt(CAPS)}
+        assert sent[0] == {"role": "system", "content": chat_system_prompt(CAPS, DEFAULT_PERSONALITY)}
     stored = repo.get_with_messages(result.conversation_id, "user-alice")
     assert stored is not None
     assert all("Recordatorios con fecha" not in m.content for m in stored.messages)

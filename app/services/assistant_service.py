@@ -146,7 +146,7 @@ class AssistantService:
         given_history: list[tuple[str, str]] | None = None,
     ) -> tuple[list[dict[str, str]], list[PageDocument]]:
         documents: list[PageDocument] = []
-        system_prompt = chat_system_prompt(capabilities)
+        system_prompt = chat_system_prompt(capabilities, self._settings.assistant_personality)
         user_content = message
 
         limit = self._settings.web_history_messages if use_web else self._settings.chat_history_messages
